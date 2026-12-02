@@ -399,17 +399,17 @@ function promptFor(snapshot) {
     street_note: pin.street_note
   }));
   return [
-    "Draft a block-level note for a human-reviewed satellite-change labeling sheet.",
+    "Draft a block-level note in the first-person voice of the reviewer who inspected the imagery.",
     `Block: ${snapshot.blockId}. Imagery is Sentinel-2 at 10 m, before Feb 2023 and after Feb 2026.`,
     `Nearby street-frame count in sheet metadata: ${snapshot.framesWithin300m}. This count does not prove that any pin is visible from the street.`,
-    "The attached images are only the screenshots selected by the reviewer; use their labels and order. Pins and classes are already human decisions. Do not change, relabel, add, or remove pins.",
+    "The attached images are the screenshots selected for this review; use their labels and order. Treat the supplied pins as your own markings from this review. Do not change, relabel, add, or remove pins.",
     "Pins (pixel positions are within the sheet chip; cells are approximate 4x4 grid locations):",
     JSON.stringify(pins),
-    "Write exactly 3 distinct candidate block_note texts. Each should be 1-3 short sentences suitable for a dataset field. Mention observed coverage, what the pins indicate, and uncertainty/ambiguity that is visible. Distinguish observation from inference. Do not invent street evidence, exact causes, or changes not supported by the selected images. If images are blurry or insufficient, say so. Do not claim an event is confirmed solely because it is pinned.",
+    "Write exactly 3 distinct candidate block_note texts. Each should be 1-3 short sentences suitable for a dataset field. Write as the reviewer: use first person naturally (for example, 'I marked' or 'I observed') when referring to the supplied pins or your visual assessment. Never say 'human-reviewed pins', 'reviewer decisions', or that someone else placed the pins. Mention observed coverage, what the pins indicate, and visible uncertainty. Distinguish observation from inference. Do not invent street evidence, exact causes, or changes not supported by the selected images. If images are blurry or insufficient, say so. Do not claim an event is confirmed solely because it is pinned.",
     "Make the three options meaningfully different: option 1 is direct and factual; option 2 is more cautious about ambiguity; option 3 emphasizes coverage and limits. All must stay grounded in the same evidence.",
     "Style examples only (do not reuse their factual claims unless the selected images independently support them):",
-    "Example A: The paired images show localized change near the marked area, but the 10 m pixels do not establish its exact cause.",
-    "Example B: Most of the block is interpretable; detail near the edges is less clear. The marked changes are visible, though their specific nature remains uncertain.",
+    "Example A: I marked two localized areas in D2. The 10 m imagery shows differences there, but does not let me identify their exact nature confidently.",
+    "Example B: I could interpret most of the block, though edge detail is less clear. I placed pins on the visible locations, but this image pair does not establish their cause.",
     "Return one JSON object with exactly one key named notes and exactly three concise strings. Follow this shape, replacing the sample text with fresh evidence-based notes: {\"notes\":[\"Candidate 1 sentence(s).\",\"Candidate 2 sentence(s).\",\"Candidate 3 sentence(s).\"]}. Do not add markdown, code fences, labels, or text before or after the JSON."
   ].join("\n\n");
 }
@@ -473,7 +473,7 @@ async function generate() {
           }
         },
         messages: [
-          { role: "system", content: "You are a cautious assistant drafting audit notes for human-verified geospatial labels. Follow the user's schema exactly. Never treat candidate labels as proof. Never output hidden reasoning." },
+          { role: "system", content: "You are the reviewer writing concise first-person audit notes for geospatial labels. Treat the supplied pins as markings you placed during your image review. Never describe the pins as another person's decisions or claim a pin proves a change. Follow the requested JSON schema exactly. Never output hidden reasoning." },
           { role: "user", content }
         ],
         temperature: 0.6,
