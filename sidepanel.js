@@ -407,16 +407,27 @@ function promptFor(snapshot) {
     JSON.stringify(pins),
     "Write exactly 3 distinct candidate block_note texts. Each should be 1-3 short sentences suitable for a dataset field. Mention observed coverage, what the pins indicate, and uncertainty/ambiguity that is visible. Distinguish observation from inference. Do not invent street evidence, exact causes, or changes not supported by the selected images. If images are blurry or insufficient, say so. Do not claim an event is confirmed solely because it is pinned.",
     "Make the three options meaningfully different: option 1 is direct and factual; option 2 is more cautious about ambiguity; option 3 emphasizes coverage and limits. All must stay grounded in the same evidence.",
-    "Return only valid JSON in this exact shape: {\"notes\":[\"...\",\"...\",\"...\"]}."
+    "Style examples only (do not reuse their factual claims unless the selected images independently support them):",
+    "Example A: The paired images show localized change near the marked area, but the 10 m pixels do not establish its exact cause.",
+    "Example B: Most of the block is interpretable; detail near the edges is less clear. The marked changes are visible, though their specific nature remains uncertain.",
+    "Return one JSON object with exactly one key named notes and exactly three concise strings. Follow this shape, replacing the sample text with fresh evidence-based notes: {\"notes\":[\"Candidate 1 sentence(s).\",\"Candidate 2 sentence(s).\",\"Candidate 3 sentence(s).\"]}. Do not add markdown, code fences, labels, or text before or after the JSON."
   ].join("\n\n");
 }
 
 function parseNotes(content) {
-  const cleaned = content.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-  const start = cleaned.indexOf("{");
-  const end = cleaned.lastIndexOf("}");
-  if (start < 0 || end < start) throw new Error("The model response did not contain JSON.");
-  const parsed = JSON.parse(cleaned.slice(start, end + 1));
+  const cleaned = String(content || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  let parsed;
+  try {
+    parsed = JSON.parse(cleaned);
+  } catch {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start < 0 || end < start) {
+      throw new Error("NIM did not follow the required JSON response format. Try Generate again.");
+    }
+    try { parsed = JSON.parse(cleaned.slice(start, end + 1)); }
+    catch { throw new Error("NIM returned malformed JSON. Try Generate again."); }
+  }
   if (!Array.isArray(parsed.notes) || parsed.notes.length !== 3 || parsed.notes.some(note => typeof note !== "string" || !note.trim())) {
     throw new Error("The model did not return exactly three usable notes. Try again.");
   }
@@ -443,13 +454,31 @@ async function generate() {
       headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify({
         model: MODEL,
+        response_format: {
+          type: "json_schema",
+          json_schema: {
+            name: "block_note_suggestions",
+            strict: true,
+            schema: {
+              type: "object",
+              properties: {
+                notes: {
+                  type: "array",
+                  items: { type: "string" }
+                }
+              },
+              required: ["notes"],
+              additionalProperties: false
+            }
+          }
+        },
         messages: [
           { role: "system", content: "You are a cautious assistant drafting audit notes for human-verified geospatial labels. Follow the user's schema exactly. Never treat candidate labels as proof. Never output hidden reasoning." },
           { role: "user", content }
         ],
         temperature: 0.6,
         top_p: 0.95,
-        max_tokens: 1200,
+        max_tokens: 1800,
         stream: false,
         reasoning_effort: "high"
       })
@@ -459,8 +488,15 @@ async function generate() {
       throw new Error(`NIM returned HTTP ${response.status}: ${message}`);
     }
     const result = await response.json();
-    const responseText = result?.choices?.[0]?.message?.content;
-    if (typeof responseText !== "string") throw new Error("NIM returned an empty response.");
+    const choice = result?.choices?.[0];
+    const rawContent = choice?.message?.content;
+    const responseText = typeof rawContent === "string" ? rawContent
+      : Array.isArray(rawContent) ? rawContent.map(part => part?.text || "").join("\n").trim()
+      : "";
+    if (choice?.finish_reason === "length") throw new Error("NIM cut off its response before finishing. Click Generate again.");
+    if (typeof responseText !== "string" || !responseText.trim()) {
+      throw new Error("NIM returned no final note text. Try Generate again.");
+    }
     generatedNotes = parseNotes(responseText);
     selectedSuggestion = -1;
     renderSuggestions();
