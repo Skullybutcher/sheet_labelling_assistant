@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "GeoVeritas Ayush Block Note Assistant",
+  "version": "0.1.0",
+  "description": "Private side panel for generating and saving block-note drafts on Ayush's recall sheets.",
+  "minimum_chrome_version": "116",
+  "permissions": ["sidePanel", "storage", "activeTab"],
+  "host_permissions": ["https://integrate.api.nvidia.com/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Open block-note assistant" },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "content_scripts": [
+    {
+      "matches": ["file:///*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

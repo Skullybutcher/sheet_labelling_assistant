@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Block Note Assistant</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header>
+    <div class="eyebrow">GEOVERITAS · AYUSH ONLY</div>
+    <h1>Block note assistant</h1>
+    <p class="muted">Generate three evidence-grounded drafts from your current pins and images you choose.</p>
+  </header>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>NVIDIA NIM key</h2>
+      <span id="keyStatus" class="status">Checking…</span>
+    </div>
+    <label for="apiKey">Paste API key</label>
+    <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="nvapi-…">
+    <div class="actions">
+      <button id="saveKey" class="secondary">Save encrypted</button>
+      <button id="deleteKey" class="quiet">Remove saved key</button>
+    </div>
+    <p class="tiny">Encrypted locally in this Chrome profile. It is decrypted only in memory for a request. Do not paste the key into the sheet.</p>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>Current sheet</h2>
+      <button id="refresh" class="quiet small">Refresh</button>
+    </div>
+    <div id="sheetStatus" class="status-line">Looking for an enabled Ayush sheet…</div>
+    <div id="sheetSummary" class="summary hidden"></div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>Choose imagery</h2>
+      <span id="imageCount" class="status">0 selected</span>
+    </div>
+    <button id="capturePanels" class="capture full">Capture before/after panels with pins</button>
+    <p class="tiny">Captures the two visible sheet panels as they appear, including pin overlays. Your scroll position is restored afterward.</p>
+    <p class="muted small-text">Select image files from this block’s sheet folder. Only checked images are sent when you press Generate.</p>
+    <label class="file-picker" for="images">Choose image files</label>
+    <input id="images" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+    <div id="imageList" class="image-list"></div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>Suggestions</h2>
+      <button id="generate" class="primary" disabled>Generate 3 notes</button>
+    </div>
+    <div id="generationStatus" class="status-line muted">Add pins and select at least one image.</div>
+    <div id="suggestions" class="suggestions"></div>
+    <button id="saveNote" class="primary full hidden" disabled>Save selected note to sheet</button>
+  </section>
+
+  <footer>
+    Requests go to NVIDIA NIM only after you press Generate. Notes are suggestions; check them before saving.
+  </footer>
+  <script src="sidepanel.js"></script>
+</body>
+</html>
