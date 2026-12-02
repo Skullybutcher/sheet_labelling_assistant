@@ -181,6 +181,7 @@ function renderSnapshot(snapshot) {
   if (blockChanged) {
     selectedImages = [];
     el("images").value = "";
+    el("pinContext").value = "";
     renderImages();
   }
   if (blockChanged || pinsChanged) {
@@ -393,7 +394,7 @@ function updateImageCount() {
   el("imageCount").textContent = `${n} selected`;
 }
 
-function promptFor(snapshot) {
+function promptFor(snapshot, reviewerContext = "") {
   const pins = snapshot.pins.map(pin => ({
     pin: pin.pin, cell: pin.cell, area_m2: pin.area_m2, class: pin.class,
     street_note: pin.street_note
@@ -405,6 +406,10 @@ function promptFor(snapshot) {
     "The attached images are the screenshots selected for this review; use their labels and order. Treat the supplied pins as your own markings from this review. Do not change, relabel, add, or remove pins.",
     "Pins (pixel positions are within the sheet chip; cells are approximate 4x4 grid locations):",
     JSON.stringify(pins),
+    ...(reviewerContext.trim() ? [
+      "Optional context supplied by the reviewer about these pins. Pin numbers refer to the numbered pin list above. Reflect this context where useful, preserve its uncertainty, and do not turn it into a stronger claim than the reviewer made:",
+      reviewerContext.trim()
+    ] : []),
     "Write exactly 3 distinct candidate block_note texts. Each should be 1-3 short sentences suitable for a dataset field. Write as the reviewer: use first person naturally (for example, 'I marked' or 'I observed') when referring to the supplied pins or your visual assessment. Never say 'human-reviewed pins', 'reviewer decisions', or that someone else placed the pins. Mention observed coverage, what the pins indicate, and visible uncertainty. Distinguish observation from inference. Do not invent street evidence, exact causes, or changes not supported by the selected images. If images are blurry or insufficient, say so. Do not claim an event is confirmed solely because it is pinned.",
     "Make the three options meaningfully different: option 1 is direct and factual; option 2 is more cautious about ambiguity; option 3 emphasizes coverage and limits. All must stay grounded in the same evidence.",
     "Style examples only (do not reuse their factual claims unless the selected images independently support them):",
@@ -444,7 +449,7 @@ async function generate() {
   let apiKey = "";
   try {
     apiKey = await decryptApiKey();
-    const content = [{ type: "text", text: promptFor(activeSnapshot) }];
+    const content = [{ type: "text", text: promptFor(activeSnapshot, el("pinContext").value) }];
     for (const image of chosen) {
       content.push({ type: "text", text: `Image: ${image.label} (${image.name})` });
       content.push({ type: "image_url", image_url: { url: image.dataUrl } });
@@ -571,6 +576,13 @@ el("deleteKey").addEventListener("click", clearSavedKey);
 el("refresh").addEventListener("click", refreshSheet);
 el("capturePanels").addEventListener("click", captureCurrentPanels);
 el("images").addEventListener("change", event => loadImageFiles(event.target.files));
+el("pinContext").addEventListener("input", () => {
+  if (!generatedNotes.length) return;
+  generatedNotes = [];
+  selectedSuggestion = -1;
+  renderSuggestions();
+  setStatus("generationStatus", "Reviewer context changed. Generate fresh suggestions before saving.");
+});
 el("generate").addEventListener("click", generate);
 el("saveNote").addEventListener("click", saveSelectedNote);
 chrome.tabs.onActivated.addListener(refreshSheet);
