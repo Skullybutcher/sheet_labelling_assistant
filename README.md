@@ -2,9 +2,30 @@
 
 A local Chromium side-panel extension for GeoVeritas recall-labeling sheets. It reads the active sheet's pins, captures the rendered before/after panels with pin overlays, and asks NVIDIA NIM for three candidate `block_note` texts. The reviewer selects a suggestion before it is written into the sheet draft.
 
-## Install
+## Quick start
 
-See [INSTALL.md](INSTALL.md) for the local Brave/Chrome setup steps.
+1. Download or clone this repository, then open `brave://extensions` in Brave
+   (or `chrome://extensions` in Chrome).
+2. Turn on **Developer mode**, choose **Load unpacked**, and select this folder
+   (`ayush_note_assistant`).
+3. On the extension card, enable **Allow access to file URLs**. Reload the
+   extension after updating its files; refresh any sheet tab that was already open.
+4. Open a `sheet.html` file from `outputs/gee_recall_sheets_120/` and open the
+   extension side panel from its toolbar icon.
+5. In **Reviewer**, enter your name and click **Save**. It is saved for this
+   browser profile and auto-fills supported sheets you open. Each teammate should
+   save their own name in their own browser profile.
+6. Paste your NVIDIA NIM API key into **NVIDIA NIM key** and click **Save
+   encrypted**. The key is stored locally in that browser profile; each teammate
+   needs to configure their own key.
+7. Add imagery by clicking **Capture before/after panels with pins** or choosing
+   image files. If prompted, allow temporary access to the current tab. Confirm
+   the images you want sent are checked.
+8. Click **Generate 3 notes**. Review all suggestions, select the one you want,
+   then click **Save selected note to sheet**. The note is written to the sheet's
+   draft; use the sheet's **Export JSON** control to save the updated labeling.
+
+For expanded setup and data-flow details, see [INSTALL.md](INSTALL.md).
 
 ## Data and key handling
 
