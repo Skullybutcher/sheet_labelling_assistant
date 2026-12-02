@@ -30,7 +30,7 @@ For expanded setup and data-flow details, see [INSTALL.md](INSTALL.md).
 ## Data and key handling
 
 - The extension works with any supported sheet under `outputs/gee_recall_sheets_120/` whose block ID follows the `B00-00` format. Save a reviewer name in the side panel; it is stored in that browser profile and filled into each supported sheet you open. Teammates save their own name in their browser profile.
-- Automatic panel capture requests temporary access to the current tab when you click Capture. If the browser asks, allow it and click Capture again.
+- Automatic panel capture uses temporary `activeTab` access when you open the side panel by clicking the extension's toolbar icon while the sheet is active. No all-sites permission or popup is needed.
 - The NVIDIA API key is encrypted locally with AES-GCM. Ciphertext is in extension local storage and a non-exportable encryption key is kept in the same browser profile's IndexedDB. This is encryption at rest, not protection from anyone who can use the same browser profile.
 - Captured/selected images stay in side-panel memory until it closes. They are sent with the pin summary only after **Generate 3 notes** is clicked.
 - The extension writes only the selected note into the active sheet's `block_note` field; pins, areas, classes, and candidate-catch values are not modified.

@@ -34,8 +34,9 @@ its own repository inside `outputs/`; keep source commits scoped to this folder.
 - Automatic captures use the browser's temporary `activeTab` access and include
   the rendered pin overlays. The extension crops the before/after panels and
   restores the sheet's previous scroll position.
-- Clicking **Capture before/after panels with pins** can prompt for temporary
-  access to the active tab. Allow it so the current sheet can be captured.
+- Open the side panel by clicking the extension's toolbar icon while the sheet is
+  active. This grants temporary `activeTab` access for capture; no all-sites
+  permission or popup is needed.
 - The extension sends the selected images, block ID, pin locations/cells, areas,
   classes, street notes, and nearby-frame count to NVIDIA NIM at
   `https://integrate.api.nvidia.com/v1/chat/completions`.

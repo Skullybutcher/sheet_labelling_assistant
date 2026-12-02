@@ -1,11 +1,10 @@
 {
   "manifest_version": 3,
   "name": "GeoVeritas Block Note Assistant",
-  "version": "0.2.0",
+  "version": "0.3.1",
   "description": "Side panel for generating and saving block-note drafts on GeoVeritas recall sheets.",
   "minimum_chrome_version": "116",
-  "permissions": ["sidePanel", "storage"],
-  "optional_permissions": ["activeTab"],
+  "permissions": ["sidePanel", "storage", "activeTab"],
   "host_permissions": ["https://integrate.api.nvidia.com/*"],
   "background": { "service_worker": "background.js" },
   "action": { "default_title": "Open block-note assistant" },

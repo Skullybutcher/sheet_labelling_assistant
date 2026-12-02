@@ -322,8 +322,6 @@ async function captureCurrentPanels() {
   let targetTabId = null;
   let targetBlockId = activeSnapshot.blockId;
   try {
-    const permissionGranted = await chrome.permissions.request({ permissions: ["activeTab"] });
-    if (!permissionGranted) throw new Error("Allow temporary access to the current tab, then try capturing again.");
     const tab = await activeTab();
     targetTabId = tab.id;
     const prepared = await chrome.tabs.sendMessage(tab.id, {
@@ -347,7 +345,10 @@ async function captureCurrentPanels() {
     setStatus("generationStatus", `Captured both satellite panels for ${prepared.blockId} with the current pin overlays. They are checked for the next request; uncheck either if you don't want to send it.`, "good");
     el("generate").disabled = !activeSnapshot?.pins?.length;
   } catch (error) {
-    setStatus("generationStatus", error.message || "Could not capture the sheet panels.", "error");
+    const message = error.message || "Could not capture the sheet panels.";
+    setStatus("generationStatus", message.includes("Either the '<all_urls>' or 'activeTab' permission is required.")
+      ? "Brave did not grant temporary tab access. Close the side panel, click this extension's toolbar icon while the sheet is active to reopen it, then capture again. No permission popup is expected."
+      : message, "error");
   } finally {
     if (scroll && targetTabId != null) {
       try {
