@@ -189,6 +189,7 @@ function renderSnapshot(snapshot) {
     selectedSuggestion = -1;
     renderSuggestions();
     if (pinsChanged) setStatus("generationStatus", "Pins or areas changed. Generate fresh note drafts for this version.");
+    else if (blockChanged && !snapshot.pins.length) setStatus("generationStatus", "No pins recorded. Select imagery and add optional reviewer context to draft a block note.");
   }
   lastBlockId = snapshot.blockId;
   lastPinSignature = pinSignature;
@@ -212,7 +213,11 @@ function renderSnapshot(snapshot) {
   meta.textContent = `${snapshot.framesWithin300m ?? "?"} street frames within 300 m in sheet metadata${snapshot.incompletePins.length ? ` · missing area/class on pin(s) ${snapshot.incompletePins.join(", ")}` : ""}`;
   summary.appendChild(meta);
   setStatus("sheetStatus", `Connected to ${snapshot.blockId} · reviewer ${snapshot.reviewer}`, "good");
-  el("generate").disabled = snapshot.pins.length === 0 || selectedImages.filter(image => image.checked).length === 0;
+  updateGenerateButton();
+}
+
+function updateGenerateButton() {
+  el("generate").disabled = !activeSnapshot || !selectedImages.some(image => image.checked);
 }
 
 function escapeHtml(value) {
@@ -269,7 +274,7 @@ async function loadImageFiles(fileList) {
     renderImages();
     renderSuggestions();
     setStatus("generationStatus", "Select the images to include, then generate three drafts.");
-    el("generate").disabled = !activeSnapshot?.pins?.length || selectedImages.every(image => !image.checked);
+    updateGenerateButton();
   } catch (error) {
     selectedImages = [];
     renderImages();
@@ -344,7 +349,7 @@ async function captureCurrentPanels() {
     selectedSuggestion = -1;
     renderSuggestions();
     setStatus("generationStatus", `Captured both satellite panels for ${prepared.blockId} with the current pin overlays. They are checked for the next request; uncheck either if you don't want to send it.`, "good");
-    el("generate").disabled = !activeSnapshot?.pins?.length;
+    updateGenerateButton();
   } catch (error) {
     const message = error.message || "Could not capture the sheet panels.";
     setStatus("generationStatus", message.includes("Either the '<all_urls>' or 'activeTab' permission is required.")
@@ -373,7 +378,7 @@ function renderImages() {
     checkbox.addEventListener("change", () => {
       image.checked = checkbox.checked;
       updateImageCount();
-      el("generate").disabled = !activeSnapshot?.pins?.length || selectedImages.every(entry => !entry.checked);
+      updateGenerateButton();
     });
     const preview = document.createElement("img");
     preview.src = image.dataUrl;
@@ -399,22 +404,33 @@ function promptFor(snapshot, reviewerContext = "") {
     pin: pin.pin, cell: pin.cell, area_m2: pin.area_m2, class: pin.class,
     street_note: pin.street_note
   }));
+  const hasPins = pins.length > 0;
   return [
     "Draft a block-level note in the first-person voice of the reviewer who inspected the imagery.",
     `Block: ${snapshot.blockId}. Imagery is Sentinel-2 at 10 m, before Feb 2023 and after Feb 2026.`,
-    `Nearby street-frame count in sheet metadata: ${snapshot.framesWithin300m}. This count does not prove that any pin is visible from the street.`,
-    "The attached images are the screenshots selected for this review; use their labels and order. Treat the supplied pins as your own markings from this review. Do not change, relabel, add, or remove pins.",
-    "Pins (pixel positions are within the sheet chip; cells are approximate 4x4 grid locations):",
+    `Nearby street-frame count in sheet metadata: ${snapshot.framesWithin300m}.${hasPins ? " This count does not prove that any pin is visible from the street." : " Treat this count as context only; it does not prove block coverage or change."}`,
+    "The attached images are the screenshots selected for this review; use their labels and order.",
+    ...(hasPins ? [
+      "Treat the supplied pins as your own markings from this review. Do not change, relabel, add, or remove pins.",
+      "Pins (pixel positions are within the sheet chip; cells are approximate 4x4 grid locations):"
+    ] : [
+      "No pins are recorded for this block. Do not refer to pin locations or claim that you placed pins. Review the visible block and optional reviewer context instead. Zero pins alone do not prove that no changes exist. Say that you did not identify a distinct persistent change only if the imagery supports that observation; otherwise describe the coverage limits and uncertainty."
+    ]),
     JSON.stringify(pins),
     ...(reviewerContext.trim() ? [
       "Optional context supplied by the reviewer about these pins. Pin numbers refer to the numbered pin list above. Reflect this context where useful, preserve its uncertainty, and do not turn it into a stronger claim than the reviewer made:",
       reviewerContext.trim()
     ] : []),
-    "Write exactly 3 distinct candidate block_note texts. Each should be 1-3 short sentences suitable for a dataset field. Write as the reviewer: use first person naturally (for example, 'I marked' or 'I observed') when referring to the supplied pins or your visual assessment. Never say 'human-reviewed pins', 'reviewer decisions', or that someone else placed the pins. Mention observed coverage, what the pins indicate, and visible uncertainty. Distinguish observation from inference. Do not invent street evidence, exact causes, or changes not supported by the selected images. If images are blurry or insufficient, say so. Do not claim an event is confirmed solely because it is pinned.",
+    `Write exactly 3 distinct candidate block_note texts. Each should be 1-3 short sentences suitable for a dataset field. Write as the reviewer in first person. ${hasPins ? "Refer to supplied pins naturally as markings you placed; do not say someone else placed them." : "Do not mention pins; discuss the whole block, visible coverage, the reviewer's stated findings, and uncertainty."} Never say 'human-reviewed pins' or 'reviewer decisions'. Distinguish observation from inference. Do not invent street evidence, exact causes, or changes not supported by the selected images. If images are blurry or insufficient, say so. ${hasPins ? "Do not claim an event is confirmed solely because it is pinned." : "Do not mistake a lack of pin records for proof that no change exists."}`,
     "Make the three options meaningfully different: option 1 is direct and factual; option 2 is more cautious about ambiguity; option 3 emphasizes coverage and limits. All must stay grounded in the same evidence.",
     "Style examples only (do not reuse their factual claims unless the selected images independently support them):",
-    "Example A: I marked two localized areas in D2. The 10 m imagery shows differences there, but does not let me identify their exact nature confidently.",
-    "Example B: I could interpret most of the block, though edge detail is less clear. I placed pins on the visible locations, but this image pair does not establish their cause.",
+    ...(hasPins ? [
+      "Example A: I marked two localized areas in D2. The 10 m imagery shows differences there, but does not let me identify their exact nature confidently.",
+      "Example B: I could interpret most of the block, though edge detail is less clear. I placed pins on the visible locations, but this image pair does not establish their cause."
+    ] : [
+      "Example A: I did not identify a distinct persistent change across the visible block, though the 10 m imagery limits confidence for smaller features.",
+      "Example B: I could review most of the block, but image detail is too coarse to rule out subtle localized changes."
+    ]),
     "Return one JSON object with exactly one key named notes and exactly three concise strings. Follow this shape, replacing the sample text with fresh evidence-based notes: {\"notes\":[\"Candidate 1 sentence(s).\",\"Candidate 2 sentence(s).\",\"Candidate 3 sentence(s).\"]}. Do not add markdown, code fences, labels, or text before or after the JSON."
   ].join("\n\n");
 }
@@ -441,10 +457,10 @@ function parseNotes(content) {
 
 async function generate() {
   await refreshSheet();
-  if (!activeSnapshot?.pins?.length) return setStatus("generationStatus", "The active sheet needs at least one pin.", "error");
+  if (!activeSnapshot) return setStatus("generationStatus", "Open a supported GEE recall sheet first.", "error");
   const chosen = selectedImages.filter(image => image.checked);
   if (!chosen.length) return setStatus("generationStatus", "Select at least one image to send.", "error");
-  setStatus("generationStatus", `Sending ${chosen.length} selected image(s) and ${activeSnapshot.pins.length} pin summary/summaries to NVIDIA NIM…`);
+  setStatus("generationStatus", `Sending ${chosen.length} selected image(s), ${activeSnapshot.pins.length} pin record(s), and optional reviewer context to NVIDIA NIM…`);
   el("generate").disabled = true;
   let apiKey = "";
   try {
@@ -511,7 +527,7 @@ async function generate() {
     setStatus("generationStatus", error.message || "Request failed.", "error");
   } finally {
     apiKey = "";
-    el("generate").disabled = !activeSnapshot?.pins?.length || selectedImages.every(image => !image.checked);
+    updateGenerateButton();
   }
 }
 
