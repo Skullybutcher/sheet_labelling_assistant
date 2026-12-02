@@ -1,8 +1,10 @@
 chrome.runtime.onInstalled.addListener(() => {
+  chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false });
   chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
 });
 
 chrome.runtime.onStartup.addListener(() => {
+  chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false });
   chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
 });
 
@@ -11,6 +13,9 @@ chrome.runtime.onStartup.addListener(() => {
 chrome.action.onClicked.addListener(tab => {
   if (tab.id != null) chrome.sidePanel.open({ tabId: tab.id });
 });
+
+// Clear the legacy auto-open behavior when the worker starts after a reload.
+chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false });
 
 // Also apply when the worker is restarted after an extension reload.
 chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
