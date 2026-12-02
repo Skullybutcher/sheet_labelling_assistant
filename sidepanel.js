@@ -127,6 +127,30 @@ async function updateKeyStatus() {
   setStatus("keyStatus", stored[CIPHER_STORAGE_KEY]?.ciphertext ? "Encrypted key saved" : "No key saved");
 }
 
+async function loadReviewerName() {
+  const stored = await chrome.storage.local.get("reviewerName");
+  el("reviewerName").value = stored.reviewerName || "";
+  el("reviewerStatus").textContent = stored.reviewerName ? "Saved in this profile" : "Not saved";
+}
+
+async function saveReviewerName() {
+  const reviewerName = el("reviewerName").value.trim();
+  if (!reviewerName) return setStatus("reviewerStatus", "Enter a name first.", "error");
+  try {
+    await chrome.storage.local.set({ reviewerName });
+    el("reviewerStatus").textContent = "Saved in this profile";
+    el("reviewerStatus").classList.remove("error");
+    el("reviewerStatus").classList.add("good");
+    const tab = await activeTab();
+    try {
+      await chrome.tabs.sendMessage(tab.id, { type: "GV_NOTE_APPLY_REVIEWER", reviewerName });
+    } catch { /* Saved name will fill the next supported sheet opened. */ }
+    await refreshSheet();
+  } catch (error) {
+    setStatus("reviewerStatus", `Could not save: ${error.message}`, "error");
+  }
+}
+
 async function activeTab() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id) throw new Error("No active browser tab found.");
@@ -147,7 +171,7 @@ function renderSnapshot(snapshot) {
   const summary = el("sheetSummary");
   summary.classList.toggle("hidden", !activeSnapshot);
   if (!activeSnapshot) {
-    setStatus("sheetStatus", snapshot?.reason || "Open one of your remaining sheets in this tab.", "error");
+    setStatus("sheetStatus", snapshot?.reason || "Open a GEE recall sheet in this tab.", "error");
     el("generate").disabled = true;
     return;
   }
@@ -186,7 +210,7 @@ function renderSnapshot(snapshot) {
   meta.className = "muted";
   meta.textContent = `${snapshot.framesWithin300m ?? "?"} street frames within 300 m in sheet metadata${snapshot.incompletePins.length ? ` · missing area/class on pin(s) ${snapshot.incompletePins.join(", ")}` : ""}`;
   summary.appendChild(meta);
-  setStatus("sheetStatus", `Connected to ${snapshot.blockId} · reviewer ayush`, "good");
+  setStatus("sheetStatus", `Connected to ${snapshot.blockId} · reviewer ${snapshot.reviewer}`, "good");
   el("generate").disabled = snapshot.pins.length === 0 || selectedImages.filter(image => image.checked).length === 0;
 }
 
@@ -288,7 +312,7 @@ async function cropPanelFromCapture(screenshotUrl, rect, viewportWidth, name, bl
 
 async function captureCurrentPanels() {
   if (!activeSnapshot) {
-    setStatus("generationStatus", "Open one of your enabled sheets and refresh first.", "error");
+    setStatus("generationStatus", "Open a supported GEE recall sheet and refresh first.", "error");
     return;
   }
   const button = el("capturePanels");
@@ -298,6 +322,8 @@ async function captureCurrentPanels() {
   let targetTabId = null;
   let targetBlockId = activeSnapshot.blockId;
   try {
+    const permissionGranted = await chrome.permissions.request({ permissions: ["activeTab"] });
+    if (!permissionGranted) throw new Error("Allow temporary access to the current tab, then try capturing again.");
     const tab = await activeTab();
     targetTabId = tab.id;
     const prepared = await chrome.tabs.sendMessage(tab.id, {
@@ -503,6 +529,7 @@ async function saveSelectedNote() {
 }
 
 el("saveKey").addEventListener("click", saveEncryptedApiKey);
+el("saveReviewer").addEventListener("click", saveReviewerName);
 el("deleteKey").addEventListener("click", clearSavedKey);
 el("refresh").addEventListener("click", refreshSheet);
 el("capturePanels").addEventListener("click", captureCurrentPanels);
@@ -515,6 +542,7 @@ chrome.tabs.onUpdated.addListener((_tabId, changeInfo) => {
 });
 
 updateKeyStatus();
+loadReviewerName();
 refreshSheet();
 pollTimer = setInterval(refreshSheet, 1500);
 window.addEventListener("unload", () => clearInterval(pollTimer));

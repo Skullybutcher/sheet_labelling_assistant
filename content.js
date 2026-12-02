@@ -1,23 +1,29 @@
 (() => {
   "use strict";
 
-  // Only Ayush's uncompleted primary blocks after B07-15 and his three cross-QA
-  // blocks are enabled. Bharath's primary-only sheets are deliberately excluded.
-  const ALLOWED_BLOCKS = new Set([
-    "B08-03", "B08-05", "B08-06", "B08-07", "B08-12", "B09-13",
-    "B10-00", "B10-02", "B10-11", "B11-09", "B11-12", "B11-13",
-    "B12-07", "B12-11", "B12-12", "B12-13", "B12-15", "B13-00",
-    "B13-09", "B13-13", "B01-07", "B01-12", "B02-11"
-  ]);
-
   function sheetData() {
     if (!location.pathname.includes("/outputs/gee_recall_sheets_120/")) return null;
     if (!location.pathname.endsWith("/sheet.html")) return null;
     const h1 = document.getElementById("h1")?.textContent || "";
     const blockId = h1.replace(/^Recall sheet\s+/, "").trim();
-    if (!ALLOWED_BLOCKS.has(blockId)) return null;
+    if (!/^B\d{2}-\d{2}$/.test(blockId)) return null;
     return { blockId };
   }
+
+  function setReviewer(value) {
+    const info = sheetData();
+    const field = document.getElementById("reviewer");
+    const reviewer = String(value || "").trim();
+    if (!info || !field || !reviewer) return { ok: false, reason: "Open a supported GEE recall sheet and save a reviewer name in the assistant." };
+    field.value = reviewer;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+    return { ok: true, reviewer };
+  }
+
+  chrome.runtime.sendMessage({ type: "GV_NOTE_GET_REVIEWER" }, response => {
+    if (!chrome.runtime.lastError && response?.reviewerName) setReviewer(response.reviewerName);
+  });
 
   function subcellFor(x, y, rect) {
     const col = Math.max(0, Math.min(3, Math.floor((x - rect[0]) / (rect[2] - rect[0]) * 4)));
@@ -27,11 +33,11 @@
 
   function getSnapshot() {
     const info = sheetData();
-    if (!info) return { ok: false, reason: "This is not one of Ayush's enabled remaining sheets." };
+    if (!info) return { ok: false, reason: "Open a sheet from outputs/gee_recall_sheets_120 to use the assistant." };
 
-    const reviewer = (document.getElementById("reviewer")?.value || "").trim().toLowerCase();
-    if (reviewer !== "ayush") {
-      return { ok: false, reason: "Set the reviewer field on the sheet to ayush first." };
+    const reviewer = (document.getElementById("reviewer")?.value || "").trim();
+    if (!reviewer) {
+      return { ok: false, reason: "Save a reviewer name in the assistant first." };
     }
 
     let data = null;
@@ -83,8 +89,8 @@
     if (!info || info.blockId !== expectedBlockId) {
       return { ok: false, reason: "The active sheet changed. Refresh the assistant before saving." };
     }
-    const reviewer = (document.getElementById("reviewer")?.value || "").trim().toLowerCase();
-    if (reviewer !== "ayush") return { ok: false, reason: "Reviewer must be ayush to save here." };
+    const reviewer = (document.getElementById("reviewer")?.value || "").trim();
+    if (!reviewer) return { ok: false, reason: "Save a reviewer name in the assistant first." };
     const field = document.getElementById("block_note");
     if (!field) return { ok: false, reason: "Could not find the sheet's block_note field." };
     field.value = String(note || "");
@@ -102,8 +108,8 @@
     if (!info || info.blockId !== expectedBlockId) {
       return { ok: false, reason: "The active sheet changed. Refresh the assistant and try again." };
     }
-    const reviewer = (document.getElementById("reviewer")?.value || "").trim().toLowerCase();
-    if (reviewer !== "ayush") return { ok: false, reason: "Reviewer must be ayush to capture this sheet." };
+    const reviewer = (document.getElementById("reviewer")?.value || "").trim();
+    if (!reviewer) return { ok: false, reason: "Save a reviewer name in the assistant first." };
 
     const panels = document.querySelector(".panels");
     const before = document.getElementById("panel_before");
@@ -146,6 +152,10 @@
   }
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if (message?.type === "GV_NOTE_APPLY_REVIEWER") {
+      sendResponse(setReviewer(message.reviewerName));
+      return false;
+    }
     if (message?.type === "GV_NOTE_GET_SNAPSHOT") {
       sendResponse(getSnapshot());
       return false;

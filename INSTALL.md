@@ -1,8 +1,7 @@
-# Ayush's private block-note side panel
+# GeoVeritas block-note side panel
 
-This extension is a local companion for the GEE recall sheets. Its directory is
-under `outputs/`, which is already ignored by the repository `.gitignore`; do not
-force-add or share it.
+This extension is a local companion for the GEE recall sheets. It is maintained as
+its own repository inside `outputs/`; keep source commits scoped to this folder.
 
 ## Load it in Chrome
 
@@ -10,18 +9,17 @@ force-add or share it.
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and select this `ayush_note_assistant` folder.
 4. On the extension's card, enable **Allow access to file URLs**.
-5. Open one of your enabled `sheet.html` files in Chrome and set reviewer to `ayush`.
+5. Open a `sheet.html` file from `outputs/gee_recall_sheets_120/`.
 6. Open the extension from the toolbar to show its docked side panel.
-7. Paste your NVIDIA API key in the panel and click **Save encrypted**.
-8. Click **Capture before/after panels with pins** to attach the current rendered
+7. Enter your reviewer name in the Reviewer box and click **Save**. The name is
+   saved in this browser profile and filled into every supported sheet you open.
+   Each teammate should save their own name in their browser profile.
+8. Paste your NVIDIA API key in the panel and click **Save encrypted**.
+9. Click **Capture before/after panels with pins** to attach the current rendered
    panels automatically, or select image files from the sheet folder. Check which
    images to send, then click **Generate 3 notes**. Review the suggestions and
    click **Save selected note to sheet**. The sheet draft updates; use its normal
    Export JSON button afterward.
-
-The enabled blocks are Ayush's 20 primary assignments after B07-15 plus the three
-Ayush cross-QA blocks: B01-07, B01-12, and B02-11. Bharath's primary-only sheets are
-not enabled.
 
 ## Key storage and data flow
 
@@ -36,6 +34,8 @@ not enabled.
 - Automatic captures use the browser's temporary `activeTab` access and include
   the rendered pin overlays. The extension crops the before/after panels and
   restores the sheet's previous scroll position.
+- Clicking **Capture before/after panels with pins** can prompt for temporary
+  access to the active tab. Allow it so the current sheet can be captured.
 - The extension sends the selected images, block ID, pin locations/cells, areas,
   classes, street notes, and nearby-frame count to NVIDIA NIM at
   `https://integrate.api.nvidia.com/v1/chat/completions`.

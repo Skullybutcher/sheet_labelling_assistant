@@ -8,7 +8,7 @@
 </head>
 <body>
   <header>
-    <div class="eyebrow">GEOVERITAS · AYUSH ONLY</div>
+    <div class="eyebrow">GEOVERITAS · RECALL SHEETS</div>
     <h1>Block note assistant</h1>
     <p class="muted">Generate three evidence-grounded drafts from your current pins and images you choose.</p>
   </header>
@@ -29,10 +29,23 @@
 
   <section class="card">
     <div class="section-head">
+      <h2>Reviewer</h2>
+      <span id="reviewerStatus" class="status">Not saved</span>
+    </div>
+    <label for="reviewerName">Name to use on sheets</label>
+    <div class="reviewer-row">
+      <input id="reviewerName" type="text" autocomplete="name" maxlength="80" placeholder="Enter reviewer name">
+      <button id="saveReviewer" class="secondary">Save</button>
+    </div>
+    <p class="tiny">Saved in this browser profile and filled into every supported recall sheet you open.</p>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
       <h2>Current sheet</h2>
       <button id="refresh" class="quiet small">Refresh</button>
     </div>
-    <div id="sheetStatus" class="status-line">Looking for an enabled Ayush sheet…</div>
+    <div id="sheetStatus" class="status-line">Looking for a GEE recall sheet…</div>
     <div id="sheetSummary" class="summary hidden"></div>
   </section>
 
